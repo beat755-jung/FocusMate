@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FocusMate Dashboard (가상 샘플)</title>
+    <style>
+      :root {
+        --bg: #f5f7fb;
+        --card: #ffffff;
+        --text: #1f2937;
+        --muted: #6b7280;
+        --border: #e5e7eb;
+        --ok: #065f46;
+        --warn: #92400e;
+        --delay: #991b1b;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Roboto, "Noto Sans KR", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: 24px;
+      }
+
+      .wrap {
+        max-width: 1080px;
+        margin: 0 auto;
+        display: grid;
+        gap: 16px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+      }
+
+      h1, h2, h3 {
+        margin: 0 0 10px;
+      }
+
+      .sub {
+        margin: 0;
+        color: var(--muted);
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .metric {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+      }
+
+      .metric p {
+        margin: 0;
+      }
+
+      .label {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .value {
+        font-size: 22px;
+        font-weight: 800;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+
+      th, td {
+        border-bottom: 1px solid var(--border);
+        padding: 10px 8px;
+        text-align: left;
+      }
+
+      .badge {
+        display: inline-block;
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .ok { background: #dcfce7; color: var(--ok); }
+      .warn { background: #fef3c7; color: var(--warn); }
+      .delay { background: #fee2e2; color: var(--delay); }
+
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <section class="card">
+        <h1>📊 FocusMate 가상 대시보드</h1>
+        <p class="sub">2월 누적 샘플 데이터 + 실제 localStorage 누적 지표를 함께 보여줍니다.</p>
+      </section>
+
+      <section class="card">
+        <h2>월간 핵심 지표 (샘플)</h2>
+        <div class="grid-3">
+          <div class="metric">
+            <p class="label">2월 총 집중시간</p>
+            <p class="value">10h 0m</p>
+          </div>
+          <div class="metric">
+            <p class="label">A 프로젝트 진척도</p>
+            <p class="value">50%</p>
+          </div>
+          <div class="metric">
+            <p class="label">다음달 예상 추가투입</p>
+            <p class="value">20h</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>일일 지표 (샘플)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>날짜</th>
+              <th>프로젝트</th>
+              <th>작업</th>
+              <th>집중시간</th>
+              <th>메모</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>2026-02-01</td>
+              <td>A</td>
+              <td>A-1 코드 디버깅</td>
+              <td>3h 0m</td>
+              <td>핵심 버그 2건 해결</td>
+            </tr>
+            <tr>
+              <td>2026-02-02</td>
+              <td>A</td>
+              <td>A-2 API 최적화</td>
+              <td>2h 30m</td>
+              <td>응답속도 개선</td>
+            </tr>
+            <tr>
+              <td>2026-02-03</td>
+              <td>A</td>
+              <td>A-1 코드 디버깅</td>
+              <td>1h 30m</td>
+              <td>회귀 테스트 보완</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card two-col">
+        <div>
+          <h3>주간/월간 상태 (샘플)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>구분</th>
+                <th>집중시간</th>
+                <th>상태</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2월 1주차</td>
+                <td>7h 0m</td>
+                <td><span class="badge ok">정상진행중</span></td>
+              </tr>
+              <tr>
+                <td>2월 2주차</td>
+                <td>3h 0m</td>
+                <td><span class="badge warn">주의</span></td>
+              </tr>
+              <tr>
+                <td>2월 전체</td>
+                <td>10h 0m</td>
+                <td><span class="badge delay">Delay</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h3>업무별 계획/예측 (샘플)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>업무</th>
+                <th>목표</th>
+                <th>실투입</th>
+                <th>완료예정일</th>
+                <th>상태</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>A-1 코드 디버깅</td>
+                <td>100h</td>
+                <td>10h</td>
+                <td>2026-03-20</td>
+                <td><span class="badge delay">Delay</span></td>
+              </tr>
+              <tr>
+                <td>A-2 API 최적화</td>
+                <td>40h</td>
+                <td>26h</td>
+                <td>2026-03-05</td>
+                <td><span class="badge ok">잘 진행중</span></td>
+              </tr>
+              <tr>
+                <td>A-3 테스트 자동화</td>
+                <td>20h</td>
+                <td>22h</td>
+                <td>완료</td>
+                <td><span class="badge ok">초과달성</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>실제 누적 데이터 (localStorage 기반)</h2>
+        <p id="actualSummary" class="sub">데이터를 불러오는 중...</p>
+      </section>
+    </div>
+
+    <script>
+      const SESSION_STORAGE_KEY = "focusmate_focus_sessions";
+
+      function minutesToText(minutes) {
+        const safeMinutes = Math.max(0, Math.floor(minutes));
+        const hours = Math.floor(safeMinutes / 60);
+        const remainMinutes = safeMinutes % 60;
+        if (hours === 0) {
+          return `${remainMinutes}분`;
+        }
+        return `${hours}h ${remainMinutes}m`;
+      }
+
+      function getMonthKey(date) {
+        return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      }
+
+      function loadActualSummary() {
+        const target = document.getElementById("actualSummary");
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (!raw) {
+          target.textContent = "저장된 실제 세션 데이터가 없습니다. 메인 화면에서 타이머 완료 시 누적됩니다.";
+          return;
+        }
+
+        try {
+          const sessions = JSON.parse(raw);
+          if (!Array.isArray(sessions) || sessions.length === 0) {
+            target.textContent = "저장된 실제 세션 데이터가 없습니다. 메인 화면에서 타이머 완료 시 누적됩니다.";
+            return;
+          }
+
+          const now = new Date();
+          const monthKey = getMonthKey(now);
+          const monthSessions = sessions.filter((session) => {
+            const at = new Date(session.timestamp);
+            return getMonthKey(at) === monthKey;
+          });
+
+          const monthMinutes = monthSessions.reduce((sum, session) => sum + (Number(session.durationMinutes) || 0), 0);
+          const taskMap = {};
+          monthSessions.forEach((session) => {
+            const taskName = session.taskTitle || "미분류 업무";
+            taskMap[taskName] = (taskMap[taskName] || 0) + (Number(session.durationMinutes) || 0);
+          });
+
+          const top = Object.entries(taskMap).sort((a, b) => b[1] - a[1])[0];
+          const topText = top ? `${top[0]} (${minutesToText(top[1])})` : "-";
+
+          target.textContent =
+            `${now.getMonth() + 1}월 실제 누적 집중시간: ${minutesToText(monthMinutes)} · ` +
+            `집중 세션 수: ${monthSessions.length}회 · 월간 Top 업무: ${topText}`;
+        } catch (error) {
+          console.error(error);
+          target.textContent = "실제 세션 데이터를 읽지 못했습니다.";
+        }
+      }
+
+      loadActualSummary();
+    </script>
+  </body>
+</html>

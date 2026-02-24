@@ -211,3 +211,7 @@ pytest -q
 ![집중완료화면](./images/screenshot2.png)
 
 ![작업선택_불꽃표시화면](./images/screenshot3.png)
+
+![목표저정_및_선택업무목표화면](./images/screenshot4.png)
+
+![가상대쉬보드화면](./images/screenshot5.png)

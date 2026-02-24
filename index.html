@@ -87,6 +87,43 @@
         gap: 8px;
       }
 
+      .stat-divider {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 6px 0;
+      }
+
+      .stat-input {
+        width: 74px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 4px 6px;
+        font-size: 12px;
+        text-align: right;
+      }
+
+      .mini-btn {
+        border: 1px solid #bfdbfe;
+        background: #eff6ff;
+        color: #1e3a8a;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .mini-btn:hover {
+        background: #dbeafe;
+      }
+
+      .dashboard-note {
+        margin: 0;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.4;
+      }
+
       .stat-row {
         display: flex;
         justify-content: space-between;
@@ -275,6 +312,40 @@
               <span class="stat-label">총 경과시간</span>
               <span id="elapsedTimeDisplay" class="stat-value">00:00:00</span>
             </div>
+
+            <hr class="stat-divider" />
+
+            <div class="stat-row">
+              <span class="stat-label">일일 지표</span>
+              <span id="dailyMetricDisplay" class="stat-value">0분</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">주간 지표</span>
+              <span id="weeklyMetricDisplay" class="stat-value">0분</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">월간 지표</span>
+              <span id="monthlyMetricDisplay" class="stat-value">0분</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">월간 Top 업무</span>
+              <span id="monthlyTopTaskDisplay" class="stat-value">-</span>
+            </div>
+
+            <hr class="stat-divider" />
+
+            <div class="stat-row">
+              <span class="stat-label">선택업무 목표(h)</span>
+              <input id="requiredHoursInput" class="stat-input" type="number" min="1" step="1" value="100" />
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">업무 상태</span>
+              <span id="taskStatusDisplay" class="stat-value">-</span>
+            </div>
+            <p id="taskForecastDisplay" class="dashboard-note">업무를 선택하면 완료예정일/진척도를 표시합니다.</p>
+
+            <button id="savePlanBtn" class="mini-btn" type="button">목표 저장</button>
+            <button id="openDashboardBtn" class="mini-btn" type="button">가상 대시보드 열기</button>
           </aside>
         </div>
       </section>
@@ -303,11 +374,22 @@
       const LARGE_STEP_MINUTES = 5;
       const SMALL_STEP_MINUTES = 1;
       const ELAPSED_STORAGE_KEY = "focusmate_elapsed_seconds";
+      const SESSION_STORAGE_KEY = "focusmate_focus_sessions";
+      const PLAN_STORAGE_KEY = "focusmate_task_plans";
 
       const timerDisplay = document.getElementById("timerDisplay");
       const currentDateTimeDisplay = document.getElementById("currentDateTimeDisplay");
       const resetCountDisplay = document.getElementById("resetCountDisplay");
       const elapsedTimeDisplay = document.getElementById("elapsedTimeDisplay");
+      const dailyMetricDisplay = document.getElementById("dailyMetricDisplay");
+      const weeklyMetricDisplay = document.getElementById("weeklyMetricDisplay");
+      const monthlyMetricDisplay = document.getElementById("monthlyMetricDisplay");
+      const monthlyTopTaskDisplay = document.getElementById("monthlyTopTaskDisplay");
+      const requiredHoursInput = document.getElementById("requiredHoursInput");
+      const taskStatusDisplay = document.getElementById("taskStatusDisplay");
+      const taskForecastDisplay = document.getElementById("taskForecastDisplay");
+      const savePlanBtn = document.getElementById("savePlanBtn");
+      const openDashboardBtn = document.getElementById("openDashboardBtn");
       const minusBtn = document.getElementById("minusBtn");
       const plusBtn = document.getElementById("plusBtn");
       const startBtn = document.getElementById("startBtn");
@@ -326,6 +408,8 @@
       let timerId = null;
       let resetCount = 0;
       let elapsedSeconds = loadElapsedSeconds();
+      let sessions = loadSessions();
+      let taskPlans = loadTaskPlans();
 
       function loadElapsedSeconds() {
         const saved = localStorage.getItem(ELAPSED_STORAGE_KEY);
@@ -338,6 +422,50 @@
 
       function saveElapsedSeconds() {
         localStorage.setItem(ELAPSED_STORAGE_KEY, String(elapsedSeconds));
+      }
+
+      function loadSessions() {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (!raw) {
+          return [];
+        }
+
+        try {
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed)) {
+            return [];
+          }
+          return parsed.filter((item) => item && typeof item.durationMinutes === "number");
+        } catch (error) {
+          console.error(error);
+          return [];
+        }
+      }
+
+      function saveSessions() {
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(sessions));
+      }
+
+      function loadTaskPlans() {
+        const raw = localStorage.getItem(PLAN_STORAGE_KEY);
+        if (!raw) {
+          return {};
+        }
+
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") {
+            return {};
+          }
+          return parsed;
+        } catch (error) {
+          console.error(error);
+          return {};
+        }
+      }
+
+      function saveTaskPlans() {
+        localStorage.setItem(PLAN_STORAGE_KEY, JSON.stringify(taskPlans));
       }
 
       function formatTime(totalSeconds) {
@@ -379,6 +507,180 @@
         return "🔥".repeat(Math.max(0, count));
       }
 
+      function minutesToText(minutes) {
+        const safeMinutes = Math.max(0, Math.floor(minutes));
+        const hours = Math.floor(safeMinutes / 60);
+        const remainMinutes = safeMinutes % 60;
+
+        if (hours === 0) {
+          return `${remainMinutes}분`;
+        }
+        return `${hours}h ${remainMinutes}m`;
+      }
+
+      function getDateKey(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+      }
+
+      function getWeekStartDate(date) {
+        const clone = new Date(date);
+        const day = clone.getDay();
+        const diff = day === 0 ? -6 : 1 - day;
+        clone.setDate(clone.getDate() + diff);
+        clone.setHours(0, 0, 0, 0);
+        return clone;
+      }
+
+      function summarizeMetrics() {
+        const now = new Date();
+        const todayKey = getDateKey(now);
+        const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        const weekStart = getWeekStartDate(now);
+
+        let dailyMinutes = 0;
+        let weeklyMinutes = 0;
+        let monthlyMinutes = 0;
+        const monthlyTaskMinutes = {};
+
+        sessions.forEach((session) => {
+          const sessionDate = new Date(session.timestamp);
+          const sessionDateKey = getDateKey(sessionDate);
+          const sessionMonthKey = `${sessionDate.getFullYear()}-${String(sessionDate.getMonth() + 1).padStart(2, "0")}`;
+          const durationMinutes = Math.max(0, Number(session.durationMinutes) || 0);
+
+          if (sessionDateKey === todayKey) {
+            dailyMinutes += durationMinutes;
+          }
+
+          if (sessionDate >= weekStart && sessionDate <= now) {
+            weeklyMinutes += durationMinutes;
+          }
+
+          if (sessionMonthKey === monthKey) {
+            monthlyMinutes += durationMinutes;
+            const key = session.taskTitle || "미분류 업무";
+            monthlyTaskMinutes[key] = (monthlyTaskMinutes[key] || 0) + durationMinutes;
+          }
+        });
+
+        let topTaskName = "-";
+        let topTaskMinutes = 0;
+        Object.entries(monthlyTaskMinutes).forEach(([name, minutes]) => {
+          if (minutes > topTaskMinutes) {
+            topTaskMinutes = minutes;
+            topTaskName = name;
+          }
+        });
+
+        return {
+          dailyMinutes,
+          weeklyMinutes,
+          monthlyMinutes,
+          topTaskName,
+          topTaskMinutes,
+        };
+      }
+
+      function getTaskActualMinutes(taskId) {
+        return sessions
+          .filter((session) => session.taskId === taskId)
+          .reduce((sum, session) => sum + (Number(session.durationMinutes) || 0), 0);
+      }
+
+      function getLast7DaysAverageHours(taskId) {
+        const now = new Date();
+        const sevenDaysAgo = new Date(now);
+        sevenDaysAgo.setDate(now.getDate() - 7);
+
+        const minutes = sessions
+          .filter((session) => session.taskId === taskId)
+          .filter((session) => {
+            const at = new Date(session.timestamp);
+            return at >= sevenDaysAgo && at <= now;
+          })
+          .reduce((sum, session) => sum + (Number(session.durationMinutes) || 0), 0);
+
+        return (minutes / 60) / 7;
+      }
+
+      function renderDashboardMetrics() {
+        const metrics = summarizeMetrics();
+
+        dailyMetricDisplay.textContent = minutesToText(metrics.dailyMinutes);
+        weeklyMetricDisplay.textContent = minutesToText(metrics.weeklyMinutes);
+        monthlyMetricDisplay.textContent = minutesToText(metrics.monthlyMinutes);
+        monthlyTopTaskDisplay.textContent =
+          metrics.topTaskName === "-"
+            ? "-"
+            : `${metrics.topTaskName} (${minutesToText(metrics.topTaskMinutes)})`;
+
+        renderSelectedTaskStatus();
+      }
+
+      function renderSelectedTaskStatus() {
+        if (selectedTaskId == null) {
+          taskStatusDisplay.textContent = "-";
+          taskForecastDisplay.textContent = "업무를 선택하면 완료예정일/진척도를 표시합니다.";
+          return;
+        }
+
+        const selectedTask = tasks.find((task) => task.id === selectedTaskId);
+        if (!selectedTask) {
+          taskStatusDisplay.textContent = "-";
+          taskForecastDisplay.textContent = "선택된 업무를 찾을 수 없습니다.";
+          return;
+        }
+
+        const plan = taskPlans[selectedTaskId] || { requiredHours: 100 };
+        requiredHoursInput.value = String(plan.requiredHours || 100);
+
+        const actualHours = getTaskActualMinutes(selectedTaskId) / 60;
+        const requiredHours = Math.max(1, Number(plan.requiredHours) || 100);
+        const progress = Math.min(999, (actualHours / requiredHours) * 100);
+        const remainingHours = Math.max(0, requiredHours - actualHours);
+        const avgDailyHours = getLast7DaysAverageHours(selectedTaskId);
+
+        let statusText = "Delay";
+        const expectedDailyHours = requiredHours / 30;
+        if (progress >= 100) {
+          statusText = "초과달성";
+        } else if (avgDailyHours >= expectedDailyHours * 1.2) {
+          statusText = "잘 진행중";
+        } else if (avgDailyHours >= expectedDailyHours * 0.8) {
+          statusText = "정상진행중";
+        }
+
+        taskStatusDisplay.textContent = statusText;
+
+        let completionText = "완료예정일 계산 불가";
+        if (progress >= 100) {
+          completionText = "이미 목표 달성";
+        } else if (avgDailyHours > 0) {
+          const daysToComplete = Math.ceil(remainingHours / avgDailyHours);
+          const expectedDate = new Date();
+          expectedDate.setDate(expectedDate.getDate() + daysToComplete);
+          completionText = `완료예정일: ${expectedDate.toLocaleDateString("ko-KR")}`;
+        }
+
+        const nextMonthNeedHours = Math.max(0, remainingHours);
+        taskForecastDisplay.textContent =
+          `${selectedTask.title} · ${actualHours.toFixed(1)}h/${requiredHours}h (${progress.toFixed(1)}%) · ` +
+          `${completionText} · 다음달 예상 추가투입 ${nextMonthNeedHours.toFixed(1)}h`;
+      }
+
+      function recordFocusSession(taskId, taskTitle, durationMinutes) {
+        sessions.push({
+          taskId,
+          taskTitle,
+          durationMinutes,
+          timestamp: new Date().toISOString(),
+        });
+        saveSessions();
+      }
+
       function renderTaskList() {
         taskList.innerHTML = "";
 
@@ -399,6 +701,7 @@
           li.addEventListener("click", () => {
             selectedTaskId = task.id;
             renderTaskList();
+            renderDashboardMetrics();
           });
 
           const left = document.createElement("div");
@@ -435,6 +738,7 @@
                 selectedTaskId = null;
               }
               await fetchTasks();
+              renderDashboardMetrics();
             } catch (error) {
               console.error(error);
               alert("할 일 삭제에 실패했습니다.");
@@ -463,6 +767,7 @@
           }
 
           renderTaskList();
+          renderDashboardMetrics();
         } catch (error) {
           console.error(error);
           alert("할 일 목록을 불러오지 못했습니다.");
@@ -530,7 +835,12 @@
             if (selectedTaskId !== null) {
               try {
                 await increaseFocusCount(selectedTaskId);
+                const selectedTask = tasks.find((task) => task.id === selectedTaskId);
+                if (selectedTask) {
+                  recordFocusSession(selectedTask.id, selectedTask.title, timerDurationMinutes);
+                }
                 await fetchTasks();
+                renderDashboardMetrics();
               } catch (error) {
                 console.error(error);
                 alert("집중 세션 카운트를 업데이트하지 못했습니다.");
@@ -607,6 +917,30 @@
         }
       });
 
+      savePlanBtn.addEventListener("click", () => {
+        if (selectedTaskId == null) {
+          alert("먼저 업무를 선택해주세요.");
+          return;
+        }
+
+        const requiredHours = Number(requiredHoursInput.value);
+        if (!Number.isFinite(requiredHours) || requiredHours <= 0) {
+          alert("목표 시간은 1 이상 숫자로 입력해주세요.");
+          return;
+        }
+
+        taskPlans[selectedTaskId] = {
+          requiredHours,
+          updatedAt: new Date().toISOString(),
+        };
+        saveTaskPlans();
+        renderDashboardMetrics();
+      });
+
+      openDashboardBtn.addEventListener("click", () => {
+        window.open("dashboard.html", "_blank");
+      });
+
       minusBtn.addEventListener("click", () => adjustTimerMinutes(false));
       plusBtn.addEventListener("click", () => adjustTimerMinutes(true));
       startBtn.addEventListener("click", startTimer);
@@ -616,6 +950,7 @@
       renderTimer();
       renderStats();
       renderCurrentDateTime();
+      renderDashboardMetrics();
       setInterval(renderCurrentDateTime, 1000);
       fetchTasks();
     </script>
